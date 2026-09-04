@@ -6,4 +6,3 @@
 void mqttStatusBegin(WiFiClient& net);
 bool mqttStatusEnsureConnected();
 void mqttStatusLoop();
-void mqttStatusGracefulOffline();

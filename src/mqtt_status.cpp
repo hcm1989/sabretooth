@@ -45,11 +45,3 @@ bool mqttStatusEnsureConnected() {
 void mqttStatusLoop() {
   mqtt.loop();
 }
-
-void mqttStatusGracefulOffline() {
-  if (!mqtt.connected()) {
-    return;
-  }
-  mqtt.publish(kStatusTopic, kPayloadOffline, kStatusRetain, kStatusQos);
-  mqtt.disconnect();
-}
