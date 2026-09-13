@@ -1,10 +1,15 @@
 #include "mqtt_status.h"
 
 #include "mqtt_contract.h"
+#include "mqtt_relays.h"
 #include "secrets.h"
 
 static MQTTClient mqtt(256);
 static WiFiClient* net_ = nullptr;
+
+static void onMessage(String& topic, String& payload) {
+  mqttRelaysHandleMessage(topic, payload);
+}
 
 static void publishBirth() {
   mqtt.publish(kStatusTopic, kPayloadOnline, kStatusRetain, kStatusQos);
@@ -24,12 +29,14 @@ static bool connectMqtt() {
     return false;
   }
   publishBirth();
+  mqttRelaysOnConnected();
   return true;
 }
 
 void mqttStatusBegin(WiFiClient& net) {
   net_ = &net;
   mqtt.begin(MQTT_HOST, MQTT_PORT, net);
+  mqtt.onMessage(onMessage);
 }
 
 bool mqttStatusEnsureConnected() {
@@ -44,4 +51,19 @@ bool mqttStatusEnsureConnected() {
 
 void mqttStatusLoop() {
   mqtt.loop();
+  mqttRelaysPoll();
+}
+
+bool mqttPublish(const char* topic, const char* payload, bool retain, int qos) {
+  if (!mqtt.connected()) {
+    return false;
+  }
+  return mqtt.publish(topic, payload, retain, qos);
+}
+
+bool mqttSubscribe(const char* topic, int qos) {
+  if (!mqtt.connected()) {
+    return false;
+  }
+  return mqtt.subscribe(topic, qos);
 }

@@ -1,8 +1,13 @@
 #include <Arduino.h>
 #include <WiFi.h>
 
+#include "i2c_scan.h"
 #include "mqtt_status.h"
 #include "secrets.h"
+
+#ifndef ENABLE_RELAYS
+#define ENABLE_RELAYS 0
+#endif
 
 static WiFiClient net;
 static uint32_t lastWifiAttemptMs = 0;
@@ -20,10 +25,13 @@ void setup() {
   Serial.begin(115200);
   delay(200);
   Serial.println();
-  Serial.println("sabretooth v0.1 status+LWT");
-  Serial.println("cite asteroid-m@3141b0b");
-  Serial.println("no PCF9535, relays, fans, LED, OTA");
+  Serial.println("sabretooth v0.2 relays dry-run");
+  Serial.print("ENABLE_RELAYS=");
+  Serial.println(ENABLE_RELAYS);
+  Serial.println("cite asteroid-m@4f5dee7");
+  Serial.println("i2c scan only; no PCF9535 config/output writes");
 
+  i2cScanOnce();
   connectWifi();
   mqttStatusBegin(net);
 }
