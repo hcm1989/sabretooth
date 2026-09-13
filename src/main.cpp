@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include <WiFi.h>
 
+#include "i2c_scan.h"
 #include "mqtt_status.h"
 #include "secrets.h"
 
@@ -28,8 +29,9 @@ void setup() {
   Serial.print("ENABLE_RELAYS=");
   Serial.println(ENABLE_RELAYS);
   Serial.println("cite asteroid-m@4f5dee7");
-  Serial.println("no PCF9535 I2C, fans, LED, OTA");
+  Serial.println("i2c scan only; no PCF9535 config/output writes");
 
+  i2cScanOnce();
   connectWifi();
   mqttStatusBegin(net);
 }

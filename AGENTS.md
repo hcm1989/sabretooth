@@ -18,14 +18,14 @@ Status birth `online`, LWT `offline`. Channel IDs are exactly `00`–`15`.
 
 ## ENABLE_RELAYS
 
-Defaults to `0` in `platformio.ini`. Dry-run: subscribe `set`, log, publish matching `state`. Do not talk to PCF9535 / I2C. Do not use SDA/SCL. `ENABLE_RELAYS=1` (live coils) is not implemented and must not compile.
+Defaults to `0` in `platformio.ini`. Dry-run: I2C scan + config read; subscribe `set`; RAM shadow; log `DRY-RUN relay NN`; publish `/state`; republish shadow on connect. Do **not** write PCF9535 config/output registers. `ENABLE_RELAYS=1` must not compile.
 
-## PCF9535 (later, not this slice)
+## PCF9535 (this slice = scan only)
 
-- PCF9535 only, not PCF857x.
-- I2C pins: SDA=`GPIO8`, SCL=`GPIO9`. Do not `Wire.begin`, `pinMode`, or otherwise use these pins while `ENABLE_RELAYS=0`.
-- Coils are active-LOW: logical MQTT `ON` would drive the expander pin LOW to energize the coil; `OFF` would drive it HIGH.
-- v0.2 dry-run publishes logical `ON`/`OFF` on `/state`. Do not invert MQTT payloads. Do not write config/output registers.
+- PCF9535 / PCA9535 map only, not PCF857x.
+- I2C pins: SDA=`GPIO8`, SCL=`GPIO9`. `Wire.begin` + scan `0x20`–`0x27` + read cmd `0x06` allowed at 0.
+- Forbidden at 0: writes to cmd `0x02`/`0x03`/`0x06`/`0x07`.
+- Coils are active-LOW (unused on the wire here). MQTT `/state` is logical `ON`/`OFF`.
 
 ## Hard stops
 

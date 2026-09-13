@@ -6,12 +6,9 @@
 #include <cstdio>
 #include <cstring>
 
-// v0.2 dry-run: subscribe set, log, publish matching state. No I2C.
-// Later I/O: PCF9535 only (not PCF857x). SDA=GPIO8 SCL=GPIO9.
-// Do not use GPIO8/GPIO9 while ENABLE_RELAYS=0 (no Wire.begin, no pinMode).
-// Coils are active-LOW: MQTT ON would drive the expander pin LOW to
-// energize the coil. Do not invert MQTT payloads in this slice; /state
-// is the logical command. Do not write PCF9535 config/output registers.
+// v0.2 dry-run: subscribe set, update RAM shadow, log DRY-RUN, publish state.
+// I2C scan is separate (read-only). No PCF9535 config/output writes.
+// Pins for later: SDA=GPIO8 SCL=GPIO9.
 
 #ifndef ENABLE_RELAYS
 #define ENABLE_RELAYS 0
@@ -30,6 +27,9 @@ static PendingSet queue[kQueueSize];
 static uint8_t qHead = 0;
 static uint8_t qTail = 0;
 static uint8_t qCount = 0;
+
+// Logical shadow: false=OFF, true=ON. Power-on all OFF.
+static bool shadowOn[kRelayCount];
 
 static bool parseRelayChannel(const char* topic, uint8_t* channel) {
   const size_t prefixLen = sizeof(kRelayTopicPrefix) - 1;
@@ -97,12 +97,28 @@ static bool dequeue(PendingSet* out) {
   return true;
 }
 
+static void publishState(uint8_t channel, bool on) {
+  char topic[48];
+  snprintf(topic, sizeof(topic), "%s%02u%s", kRelayTopicPrefix, channel,
+           kRelayStateSuffix);
+  const char* payload = on ? kPayloadOn : kPayloadOff;
+  mqttPublish(topic, payload, kRelayStateRetain, kRelayQos);
+}
+
+static void republishShadow() {
+  for (uint8_t ch = 0; ch < kRelayCount; ch++) {
+    publishState(ch, shadowOn[ch]);
+  }
+  Serial.println("relay shadow republished");
+}
+
 void mqttRelaysOnConnected() {
   if (!mqttSubscribe(kRelaySetFilter, kRelayQos)) {
     Serial.println("relay sub failed");
     return;
   }
   Serial.println("relay sub");
+  republishShadow();
 }
 
 void mqttRelaysHandleMessage(String& topic, String& payload) {
@@ -120,9 +136,7 @@ void mqttRelaysHandleMessage(String& topic, String& payload) {
 void mqttRelaysPoll() {
   PendingSet cmd;
   while (dequeue(&cmd)) {
-    char topic[48];
-    snprintf(topic, sizeof(topic), "%s%02u%s", kRelayTopicPrefix, cmd.channel,
-             kRelayStateSuffix);
+    shadowOn[cmd.channel] = cmd.on;
     const char* payload = cmd.on ? kPayloadOn : kPayloadOff;
 
     Serial.print("DRY-RUN relay ");
@@ -133,6 +147,6 @@ void mqttRelaysPoll() {
     Serial.print(' ');
     Serial.println(payload);
 
-    mqttPublish(topic, payload, kRelayStateRetain, kRelayQos);
+    publishState(cmd.channel, cmd.on);
   }
 }
