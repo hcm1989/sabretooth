@@ -4,6 +4,10 @@
 #include "mqtt_status.h"
 #include "secrets.h"
 
+#ifndef ENABLE_RELAYS
+#define ENABLE_RELAYS 0
+#endif
+
 static WiFiClient net;
 static uint32_t lastWifiAttemptMs = 0;
 static uint32_t lastMqttAttemptMs = 0;
@@ -20,9 +24,11 @@ void setup() {
   Serial.begin(115200);
   delay(200);
   Serial.println();
-  Serial.println("sabretooth v0.1 status+LWT");
-  Serial.println("cite asteroid-m@3141b0b");
-  Serial.println("no PCF9535, relays, fans, LED, OTA");
+  Serial.println("sabretooth v0.2 relays dry-run");
+  Serial.print("ENABLE_RELAYS=");
+  Serial.println(ENABLE_RELAYS);
+  Serial.println("cite asteroid-m@fdad781");
+  Serial.println("no PCF9535 I2C, fans, LED, OTA");
 
   connectWifi();
   mqttStatusBegin(net);
