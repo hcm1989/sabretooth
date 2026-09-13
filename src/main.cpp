@@ -27,7 +27,7 @@ void setup() {
   Serial.println("sabretooth v0.2 relays dry-run");
   Serial.print("ENABLE_RELAYS=");
   Serial.println(ENABLE_RELAYS);
-  Serial.println("cite asteroid-m@fdad781");
+  Serial.println("cite asteroid-m@4f5dee7");
   Serial.println("no PCF9535 I2C, fans, LED, OTA");
 
   connectWifi();

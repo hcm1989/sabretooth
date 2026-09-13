@@ -3,7 +3,7 @@
 QE CyberHome ESP32-S3 firmware. Do not call it Home Muscle.
 
 - Owner: Daniel specifies/designs/reviews. Helder flashes. No bot flash or OTA.
-- Cite contract: hcm1989/asteroid-m `contracts/mqtt.md` (status `@3141b0b`, v0.2 dry-run `@fdad781`).
+- Cite contract: hcm1989/asteroid-m `contracts/mqtt.md` (status `@3141b0b`, v0.2 dry-run `@4f5dee7`).
 - Prefix only: `qe/asteroid-m/`. Do not extend `home/muscle/`.
 
 ## Frozen leaves

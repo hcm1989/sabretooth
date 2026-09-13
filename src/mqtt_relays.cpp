@@ -125,7 +125,7 @@ void mqttRelaysPoll() {
              kRelayStateSuffix);
     const char* payload = cmd.on ? kPayloadOn : kPayloadOff;
 
-    Serial.print("relay set ");
+    Serial.print("DRY-RUN relay ");
     if (cmd.channel < 10) {
       Serial.print('0');
     }

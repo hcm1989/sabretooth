@@ -4,7 +4,7 @@ QE CyberHome ESP32-S3 firmware for Sabretooth. Not Mystique, Magneto, or Apocaly
 
 - Owner: Daniel specifies/designs/reviews. Helder flashes. No bot flash or OTA.
 - Prefix only: `qe/asteroid-m/`. Do not extend `home/muscle/`.
-- Cite: asteroid-m status `@3141b0b`; v0.2 dry-run `contracts/mqtt.md` `@fdad781`.
+- Cite: asteroid-m status `@3141b0b`; v0.2 dry-run `@4f5dee7` (parent `fdad781`).
 
 ## Frozen leaves
 
