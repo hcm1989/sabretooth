@@ -1,21 +1,25 @@
 #include "mqtt_relays.h"
 
+#include "i2c_scan.h"
 #include "mqtt_contract.h"
 #include "mqtt_status.h"
+#include "pcf9535.h"
 
 #include <cstdio>
 #include <cstring>
 
-// v0.2 dry-run: subscribe set, update RAM shadow, log DRY-RUN, publish state.
-// I2C scan is separate (read-only). No PCF9535 config/output writes.
-// Pins for later: SDA=GPIO8 SCL=GPIO9.
+// v0.3: channels 01–15 dry-run. Channel 00 live only if ENABLE_RELAYS=1
+// and I2C scan ACKed. Active-LOW: ON=pin LOW, OFF=pin HIGH.
+// Cite asteroid-m@3141b0b and @4f5dee7.
 
 #ifndef ENABLE_RELAYS
 #define ENABLE_RELAYS 0
 #endif
-#if ENABLE_RELAYS
-#error "Live coils (ENABLE_RELAYS=1) are out of scope. v0.2 dry-run only; do not write PCF9535."
-#endif
+
+static const uint8_t kLiveChannel = 0;
+static const uint8_t kOutputAllOff = 0xFF;
+static const uint8_t kConfigP00Only = 0xFE;  // bit0=0 output; rest inputs
+static const uint8_t kConfigAllIn = 0xFF;
 
 struct PendingSet {
   uint8_t channel;
@@ -28,8 +32,10 @@ static uint8_t qHead = 0;
 static uint8_t qTail = 0;
 static uint8_t qCount = 0;
 
-// Logical shadow: false=OFF, true=ON. Power-on all OFF.
 static bool shadowOn[kRelayCount];
+static bool liveArmed = false;
+static uint8_t out0 = kOutputAllOff;
+static uint8_t out1 = kOutputAllOff;
 
 static bool parseRelayChannel(const char* topic, uint8_t* channel) {
   const size_t prefixLen = sizeof(kRelayTopicPrefix) - 1;
@@ -112,6 +118,59 @@ static void republishShadow() {
   Serial.println("relay shadow republished");
 }
 
+static void logChannel(const char* tag, uint8_t channel, bool on) {
+  Serial.print(tag);
+  if (channel < 10) {
+    Serial.print('0');
+  }
+  Serial.print(channel);
+  Serial.print(' ');
+  Serial.println(on ? kPayloadOn : kPayloadOff);
+}
+
+static bool applyLive00(bool on) {
+  if (!liveArmed || !i2cHavePcf()) {
+    return false;
+  }
+  if (on) {
+    out0 = static_cast<uint8_t>(out0 & ~0x01);  // P0.0 LOW = ON
+  } else {
+    out0 = static_cast<uint8_t>(out0 | 0x01);   // P0.0 HIGH = OFF
+  }
+  out1 = kOutputAllOff;
+  if (!pcf9535WriteOutputs(i2cPcfAddr(), out0, out1)) {
+    Serial.println("LIVE relay 00 write fail");
+    return false;
+  }
+  return true;
+}
+
+void mqttRelaysBeginLive() {
+  liveArmed = false;
+#if ENABLE_RELAYS
+  if (!i2cHavePcf()) {
+    Serial.println("I2C not_found; relay 00 stays DRY-RUN");
+    return;
+  }
+  const uint8_t addr = i2cPcfAddr();
+  // OFF latches first, then only P0.0 as output.
+  if (!pcf9535WriteOutputs(addr, kOutputAllOff, kOutputAllOff)) {
+    Serial.println("LIVE bring-up output fail; relay 00 stays DRY-RUN");
+    return;
+  }
+  if (!pcf9535WriteConfig(addr, kConfigP00Only, kConfigAllIn)) {
+    Serial.println("LIVE bring-up config fail; relay 00 stays DRY-RUN");
+    return;
+  }
+  out0 = kOutputAllOff;
+  out1 = kOutputAllOff;
+  liveArmed = true;
+  Serial.println("LIVE relay 00 armed (P0.0 only)");
+#else
+  Serial.println("ENABLE_RELAYS=0; all channels DRY-RUN");
+#endif
+}
+
 void mqttRelaysOnConnected() {
   if (!mqttSubscribe(kRelaySetFilter, kRelayQos)) {
     Serial.println("relay sub failed");
@@ -119,6 +178,14 @@ void mqttRelaysOnConnected() {
   }
   Serial.println("relay sub");
   republishShadow();
+#if ENABLE_RELAYS
+  if (liveArmed) {
+    // Drive P0.0 to match shadow 00 (default OFF).
+    if (!applyLive00(shadowOn[kLiveChannel])) {
+      // leave shadow as-is; state already republished
+    }
+  }
+#endif
 }
 
 void mqttRelaysHandleMessage(String& topic, String& payload) {
@@ -136,17 +203,20 @@ void mqttRelaysHandleMessage(String& topic, String& payload) {
 void mqttRelaysPoll() {
   PendingSet cmd;
   while (dequeue(&cmd)) {
-    shadowOn[cmd.channel] = cmd.on;
-    const char* payload = cmd.on ? kPayloadOn : kPayloadOff;
-
-    Serial.print("DRY-RUN relay ");
-    if (cmd.channel < 10) {
-      Serial.print('0');
+#if ENABLE_RELAYS
+    if (cmd.channel == kLiveChannel && liveArmed) {
+      if (!applyLive00(cmd.on)) {
+        // Do not publish ON/OFF state on write fail.
+        continue;
+      }
+      shadowOn[cmd.channel] = cmd.on;
+      logChannel("LIVE relay ", cmd.channel, cmd.on);
+      publishState(cmd.channel, cmd.on);
+      continue;
     }
-    Serial.print(cmd.channel);
-    Serial.print(' ');
-    Serial.println(payload);
-
+#endif
+    shadowOn[cmd.channel] = cmd.on;
+    logChannel("DRY-RUN relay ", cmd.channel, cmd.on);
     publishState(cmd.channel, cmd.on);
   }
 }
