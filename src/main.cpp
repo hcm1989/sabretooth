@@ -2,6 +2,7 @@
 #include <WiFi.h>
 
 #include "i2c_scan.h"
+#include "mqtt_relays.h"
 #include "mqtt_status.h"
 #include "secrets.h"
 
@@ -25,13 +26,14 @@ void setup() {
   Serial.begin(115200);
   delay(200);
   Serial.println();
-  Serial.println("sabretooth v0.2 relays dry-run");
+  Serial.println("sabretooth v0.3 live coil 00");
   Serial.print("ENABLE_RELAYS=");
   Serial.println(ENABLE_RELAYS);
-  Serial.println("cite asteroid-m@4f5dee7");
-  Serial.println("i2c scan only; no PCF9535 config/output writes");
+  Serial.println("cite asteroid-m@3141b0b @4f5dee7");
+  Serial.println("live=P0.0 only after scan ACK; 01-15 DRY-RUN");
 
   i2cScanOnce();
+  mqttRelaysBeginLive();
   connectWifi();
   mqttStatusBegin(net);
 }

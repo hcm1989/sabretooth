@@ -4,17 +4,17 @@
 
 #include <Wire.h>
 
-#ifndef ENABLE_RELAYS
-#define ENABLE_RELAYS 0
-#endif
-#if ENABLE_RELAYS
-#error "Live coils (ENABLE_RELAYS=1) are out of scope."
-#endif
-
-// PCA9535 config port 0 command. Read-only while ENABLE_RELAYS=0.
 static const uint8_t kCmdConfig0 = 0x06;
+static bool g_have = false;
+static uint8_t g_addr = 0;
 
-void i2cScanOnce() {
+bool i2cHavePcf() { return g_have; }
+uint8_t i2cPcfAddr() { return g_addr; }
+
+bool i2cScanOnce() {
+  g_have = false;
+  g_addr = 0;
+
   Wire.begin(PIN_SDA, PIN_SCL, kI2cHz);
   Serial.print("i2c begin SDA=");
   Serial.print(PIN_SDA);
@@ -41,27 +41,28 @@ void i2cScanOnce() {
 
   if (hits == 0) {
     Serial.println("i2c not_found");
-    return;
+    return false;
   }
   if (hits > 1) {
     Serial.println("i2c multi_hit — human");
-    return;
+    return false;
   }
 
+  g_have = true;
+  g_addr = found;
   Serial.print("i2c ack 0x");
   Serial.println(found, HEX);
 
-  // Read-only identity check: config POR should be 0xFF on a fresh chip.
   Wire.beginTransmission(found);
   Wire.write(kCmdConfig0);
   if (Wire.endTransmission(false) != 0) {
     Serial.println("i2c config read failed");
-    return;
+    return true;
   }
   const size_t n = Wire.requestFrom(found, static_cast<uint8_t>(1));
   if (n != 1) {
     Serial.println("i2c config read short");
-    return;
+    return true;
   }
   const uint8_t cfg = Wire.read();
   Serial.print("i2c config0=0x");
@@ -69,4 +70,5 @@ void i2cScanOnce() {
     Serial.print('0');
   }
   Serial.println(cfg, HEX);
+  return true;
 }
