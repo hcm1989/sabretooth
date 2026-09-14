@@ -132,16 +132,19 @@ static bool applyLive00(bool on) {
   if (!liveArmed || !i2cHavePcf()) {
     return false;
   }
+  uint8_t next0 = out0;
   if (on) {
-    out0 = static_cast<uint8_t>(out0 & ~0x01);  // P0.0 LOW = ON
+    next0 = static_cast<uint8_t>(next0 & ~0x01);  // P0.0 LOW = ON
   } else {
-    out0 = static_cast<uint8_t>(out0 | 0x01);   // P0.0 HIGH = OFF
+    next0 = static_cast<uint8_t>(next0 | 0x01);   // P0.0 HIGH = OFF
   }
-  out1 = kOutputAllOff;
-  if (!pcf9535WriteOutputs(i2cPcfAddr(), out0, out1)) {
+  const uint8_t next1 = kOutputAllOff;
+  if (!pcf9535WriteOutputs(i2cPcfAddr(), next0, next1)) {
     Serial.println("LIVE relay 00 write fail");
     return false;
   }
+  out0 = next0;
+  out1 = next1;
   return true;
 }
 
