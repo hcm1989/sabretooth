@@ -1,7 +1,6 @@
 #include "i2c_scan.h"
-
 #include "pins.h"
-
+#include <Arduino.h>
 #include <Wire.h>
 
 static const uint8_t kCmdConfig0 = 0x06;
