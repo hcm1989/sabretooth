@@ -18,8 +18,8 @@ QE CyberHome ESP32-S3 firmware. Do not call it Home Muscle.
 
 - **Default env** `freenove_esp32_s3_wroom`: `ENABLE_RELAYS=0` (full dry-run regression).
 - **Live env** `freenove_esp32_s3_wroom_live16`: `ENABLE_RELAYS=1` — relays **00–15** after I2C scan ACK on `0x20`–`0x27`.
-- Polarity: MQTT `ON` = coil energized = active-LOW bit clear (same as proven live00). Do not double-invert in HA.
-- Bring-up: output latches `0xFF,0xFF` then config `0x00,0x00` (all outputs). Latch `out0`/`out1` only after I2C write ACK.
+- Polarity: MQTT `ON` = coil energized = bit set (pin HIGH); `OFF` = released. Target: `mosquitto_pub` ON=energize, OFF=release. HA must use non-inverted payloads (`payload_on: ON`).
+- Bring-up: output latches `0x00,0x00` then config `0x00,0x00` (all outputs). Latch `out0`/`out1` only after I2C write ACK.
 - No scan ACK ⇒ even with flag 1, all channels stay dry.
 - Pins: SDA=`GPIO8` SCL=`GPIO9`. PCF9535 only (not PCF857x).
 
@@ -29,7 +29,7 @@ QE CyberHome ESP32-S3 firmware. Do not call it Home Muscle.
 pio run -e freenove_esp32_s3_wroom_live16 -t upload
 ```
 
-Ready-when: scan ACK → `LIVE relays 00-15 armed`; prove HA/MQTT On/Off matches click on `00` first, then `01`, air only; stop if mapping wrong; no 230 V until then. Status LWT still works.
+Ready-when: scan ACK → `LIVE relays 00-15 armed`; prove with `mosquitto_pub` ON=energize / OFF=release on `00` then `01`, air only; stop if mapping wrong; no 230 V until then. Then HA non-invert + switches 00–15. Status LWT still works.
 
 ### Out of scope
 
