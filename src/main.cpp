@@ -26,7 +26,7 @@ void setup() {
   Serial.begin(115200);
   delay(200);
   Serial.println();
-  Serial.println("sabretooth v0.4 polarity + live16");
+  Serial.println("sabretooth v0.4.1 polarity correction + live16");
   Serial.print("ENABLE_RELAYS=");
   Serial.println(ENABLE_RELAYS);
   Serial.println("cite asteroid-m@3141b0b @4f5dee7");
