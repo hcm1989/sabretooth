@@ -8,18 +8,17 @@
 #include <cstdio>
 #include <cstring>
 
-// v0.3: channels 01–15 dry-run. Channel 00 live only if ENABLE_RELAYS=1
-// and I2C scan ACKed. Active-LOW: ON=pin LOW, OFF=pin HIGH.
+// v0.4: channels 00–15 live if ENABLE_RELAYS=1 and I2C scan ACKed.
+// MQTT ON = coil energized = active-LOW bit clear (same as v0.3 live00).
+// Do not flip polarity — live00 already clicked on MQTT ON (2026-09-15).
 // Cite asteroid-m@3141b0b and @4f5dee7.
 
 #ifndef ENABLE_RELAYS
 #define ENABLE_RELAYS 0
 #endif
 
-static const uint8_t kLiveChannel = 0;
 static const uint8_t kOutputAllOff = 0xFF;
-static const uint8_t kConfigP00Only = 0xFE;  // bit0=0 output; rest inputs
-static const uint8_t kConfigAllIn = 0xFF;
+static const uint8_t kConfigAllOut = 0x00;
 
 struct PendingSet {
   uint8_t channel;
@@ -128,21 +127,33 @@ static void logChannel(const char* tag, uint8_t channel, bool on) {
   Serial.println(on ? kPayloadOn : kPayloadOff);
 }
 
-static bool applyLive00(bool on) {
-  if (!liveArmed || !i2cHavePcf()) {
+// Active-LOW: ON clears bit (pin LOW), OFF sets bit (pin HIGH).
+static void setChannelBit(uint8_t channel, bool on, uint8_t* p0, uint8_t* p1) {
+  uint8_t* port = (channel < 8) ? p0 : p1;
+  const uint8_t bit = static_cast<uint8_t>(1u << (channel % 8));
+  if (on) {
+    *port = static_cast<uint8_t>(*port & ~bit);
+  } else {
+    *port = static_cast<uint8_t>(*port | bit);
+  }
+}
+
+static bool applyLive(uint8_t channel, bool on) {
+  if (!liveArmed || !i2cHavePcf() || channel >= kRelayCount) {
     return false;
   }
   uint8_t next0 = out0;
-  if (on) {
-    next0 = static_cast<uint8_t>(next0 & ~0x01);  // P0.0 LOW = ON
-  } else {
-    next0 = static_cast<uint8_t>(next0 | 0x01);   // P0.0 HIGH = OFF
-  }
-  const uint8_t next1 = kOutputAllOff;
+  uint8_t next1 = out1;
+  setChannelBit(channel, on, &next0, &next1);
   if (!pcf9535WriteOutputs(i2cPcfAddr(), next0, next1)) {
-    Serial.println("LIVE relay 00 write fail");
+    Serial.print("LIVE relay write fail ");
+    if (channel < 10) {
+      Serial.print('0');
+    }
+    Serial.println(channel);
     return false;
   }
+  // Latch only after I2C write ACK (nit 3f19b35).
   out0 = next0;
   out1 = next1;
   return true;
@@ -152,23 +163,23 @@ void mqttRelaysBeginLive() {
   liveArmed = false;
 #if ENABLE_RELAYS
   if (!i2cHavePcf()) {
-    Serial.println("I2C not_found; relay 00 stays DRY-RUN");
+    Serial.println("I2C not_found; relays 00-15 stay DRY-RUN");
     return;
   }
   const uint8_t addr = i2cPcfAddr();
-  // OFF latches first, then only P0.0 as output.
+  // OFF latches first, then all pins as outputs (config 0x00,0x00).
   if (!pcf9535WriteOutputs(addr, kOutputAllOff, kOutputAllOff)) {
-    Serial.println("LIVE bring-up output fail; relay 00 stays DRY-RUN");
+    Serial.println("LIVE bring-up output fail; relays stay DRY-RUN");
     return;
   }
-  if (!pcf9535WriteConfig(addr, kConfigP00Only, kConfigAllIn)) {
-    Serial.println("LIVE bring-up config fail; relay 00 stays DRY-RUN");
+  if (!pcf9535WriteConfig(addr, kConfigAllOut, kConfigAllOut)) {
+    Serial.println("LIVE bring-up config fail; relays stay DRY-RUN");
     return;
   }
   out0 = kOutputAllOff;
   out1 = kOutputAllOff;
   liveArmed = true;
-  Serial.println("LIVE relay 00 armed (P0.0 only)");
+  Serial.println("LIVE relays 00-15 armed");
 #else
   Serial.println("ENABLE_RELAYS=0; all channels DRY-RUN");
 #endif
@@ -183,9 +194,15 @@ void mqttRelaysOnConnected() {
   republishShadow();
 #if ENABLE_RELAYS
   if (liveArmed) {
-    // Drive P0.0 to match shadow 00 (default OFF).
-    if (!applyLive00(shadowOn[kLiveChannel])) {
-      // leave shadow as-is; state already republished
+    // One write for full shadow (cosmetic: avoid 16 one-channel writes).
+    uint8_t next0 = kOutputAllOff;
+    uint8_t next1 = kOutputAllOff;
+    for (uint8_t ch = 0; ch < kRelayCount; ch++) {
+      setChannelBit(ch, shadowOn[ch], &next0, &next1);
+    }
+    if (pcf9535WriteOutputs(i2cPcfAddr(), next0, next1)) {
+      out0 = next0;
+      out1 = next1;
     }
   }
 #endif
@@ -207,8 +224,8 @@ void mqttRelaysPoll() {
   PendingSet cmd;
   while (dequeue(&cmd)) {
 #if ENABLE_RELAYS
-    if (cmd.channel == kLiveChannel && liveArmed) {
-      if (!applyLive00(cmd.on)) {
+    if (liveArmed) {
+      if (!applyLive(cmd.channel, cmd.on)) {
         // Do not publish ON/OFF state on write fail.
         continue;
       }
