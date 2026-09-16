@@ -30,7 +30,7 @@ void setup() {
   Serial.print("ENABLE_RELAYS=");
   Serial.println(ENABLE_RELAYS);
   Serial.println("cite asteroid-m@3141b0b @4f5dee7");
-  Serial.println("MQTT ON=energized active-LOW; scan gates 00-15");
+  Serial.println("MQTT ON=energize HIGH; OFF=release; scan gates 00-15");
 
   i2cScanOnce();
   mqttRelaysBeginLive();
