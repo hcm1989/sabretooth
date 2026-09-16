@@ -10,5 +10,5 @@ Sabretooth ESP32-S3. Not Mystique / Magneto / Apocalypse. Do not call it Home Mu
 
 - `ENABLE_RELAYS=1` only in env `freenove_esp32_s3_wroom_live16` (live00 removed).
 - Live writes require I2C scan ACK (`0x20`–`0x27`). All 16 channels are outputs (`config 0x00,0x00`).
-- MQTT ON = energized (active-LOW bit clear). Do not flip v0.3 polarity; no HA double-invert in firmware.
+- Polarity correction: idle `0x00,0x00` released; MQTT ON = bit set (HIGH) = coil ON. Prove mosquitto_pub before HA non-invert.
 - No new MQTT topics. PCF9535 only. OFF latch before config. Write-ACK before latching shadow outs.
