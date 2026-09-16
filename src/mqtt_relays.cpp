@@ -19,7 +19,6 @@
 
 static const uint8_t kOutputAllOff = 0xFF;
 static const uint8_t kConfigAllOut = 0x00;
-static const uint8_t kConfigAllIn = 0xFF;
 
 struct PendingSet {
   uint8_t channel;
@@ -183,7 +182,6 @@ void mqttRelaysBeginLive() {
   Serial.println("LIVE relays 00-15 armed");
 #else
   Serial.println("ENABLE_RELAYS=0; all channels DRY-RUN");
-  (void)kConfigAllIn;
 #endif
 }
 
@@ -196,10 +194,15 @@ void mqttRelaysOnConnected() {
   republishShadow();
 #if ENABLE_RELAYS
   if (liveArmed) {
+    // One write for full shadow (cosmetic: avoid 16 one-channel writes).
+    uint8_t next0 = kOutputAllOff;
+    uint8_t next1 = kOutputAllOff;
     for (uint8_t ch = 0; ch < kRelayCount; ch++) {
-      if (!applyLive(ch, shadowOn[ch])) {
-        // leave shadow as-is; state already republished
-      }
+      setChannelBit(ch, shadowOn[ch], &next0, &next1);
+    }
+    if (pcf9535WriteOutputs(i2cPcfAddr(), next0, next1)) {
+      out0 = next0;
+      out1 = next1;
     }
   }
 #endif
