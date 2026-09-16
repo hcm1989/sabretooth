@@ -8,16 +8,16 @@
 #include <cstdio>
 #include <cstring>
 
-// v0.4: channels 00–15 live if ENABLE_RELAYS=1 and I2C scan ACKed.
-// MQTT ON = coil energized = active-LOW bit clear (same as v0.3 live00).
-// Do not flip polarity — live00 already clicked on MQTT ON (2026-09-15).
-// Cite asteroid-m@3141b0b and @4f5dee7.
+// v0.4 polarity correction (Helder bench 2026-09-16 on d4e003e):
+// HIGH energizes / LOW releases on this board. Idle 0xFF was all-on (unsafe).
+// Idle released = 0x00,0x00. MQTT ON = bit set (HIGH) = coil ON; OFF = bit clear.
+// Cite asteroid-m@3141b0b and @4f5dee7. Not sabretooth#6 as-is — new accepted paper.
 
 #ifndef ENABLE_RELAYS
 #define ENABLE_RELAYS 0
 #endif
 
-static const uint8_t kOutputAllOff = 0xFF;
+static const uint8_t kOutputAllReleased = 0x00;  // all released (LOW); ON sets bit HIGH
 static const uint8_t kConfigAllOut = 0x00;
 
 struct PendingSet {
@@ -33,8 +33,8 @@ static uint8_t qCount = 0;
 
 static bool shadowOn[kRelayCount];
 static bool liveArmed = false;
-static uint8_t out0 = kOutputAllOff;
-static uint8_t out1 = kOutputAllOff;
+static uint8_t out0 = kOutputAllReleased;
+static uint8_t out1 = kOutputAllReleased;
 
 static bool parseRelayChannel(const char* topic, uint8_t* channel) {
   const size_t prefixLen = sizeof(kRelayTopicPrefix) - 1;
@@ -127,14 +127,14 @@ static void logChannel(const char* tag, uint8_t channel, bool on) {
   Serial.println(on ? kPayloadOn : kPayloadOff);
 }
 
-// Active-LOW: ON clears bit (pin LOW), OFF sets bit (pin HIGH).
+// ON sets bit (pin HIGH = coil ON), OFF clears bit (pin LOW = released).
 static void setChannelBit(uint8_t channel, bool on, uint8_t* p0, uint8_t* p1) {
   uint8_t* port = (channel < 8) ? p0 : p1;
   const uint8_t bit = static_cast<uint8_t>(1u << (channel % 8));
   if (on) {
-    *port = static_cast<uint8_t>(*port & ~bit);
-  } else {
     *port = static_cast<uint8_t>(*port | bit);
+  } else {
+    *port = static_cast<uint8_t>(*port & ~bit);
   }
 }
 
@@ -167,8 +167,8 @@ void mqttRelaysBeginLive() {
     return;
   }
   const uint8_t addr = i2cPcfAddr();
-  // OFF latches first, then all pins as outputs (config 0x00,0x00).
-  if (!pcf9535WriteOutputs(addr, kOutputAllOff, kOutputAllOff)) {
+  // Released latches first (0x00,0x00), then all pins as outputs (config 0x00,0x00).
+  if (!pcf9535WriteOutputs(addr, kOutputAllReleased, kOutputAllReleased)) {
     Serial.println("LIVE bring-up output fail; relays stay DRY-RUN");
     return;
   }
@@ -176,8 +176,8 @@ void mqttRelaysBeginLive() {
     Serial.println("LIVE bring-up config fail; relays stay DRY-RUN");
     return;
   }
-  out0 = kOutputAllOff;
-  out1 = kOutputAllOff;
+  out0 = kOutputAllReleased;
+  out1 = kOutputAllReleased;
   liveArmed = true;
   Serial.println("LIVE relays 00-15 armed");
 #else
@@ -195,8 +195,8 @@ void mqttRelaysOnConnected() {
 #if ENABLE_RELAYS
   if (liveArmed) {
     // One write for full shadow (cosmetic: avoid 16 one-channel writes).
-    uint8_t next0 = kOutputAllOff;
-    uint8_t next1 = kOutputAllOff;
+    uint8_t next0 = kOutputAllReleased;
+    uint8_t next1 = kOutputAllReleased;
     for (uint8_t ch = 0; ch < kRelayCount; ch++) {
       setChannelBit(ch, shadowOn[ch], &next0, &next1);
     }
