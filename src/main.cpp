@@ -26,11 +26,11 @@ void setup() {
   Serial.begin(115200);
   delay(200);
   Serial.println();
-  Serial.println("sabretooth v0.3 live coil 00");
+  Serial.println("sabretooth v0.4 polarity + live16");
   Serial.print("ENABLE_RELAYS=");
   Serial.println(ENABLE_RELAYS);
   Serial.println("cite asteroid-m@3141b0b @4f5dee7");
-  Serial.println("live=P0.0 only after scan ACK; 01-15 DRY-RUN");
+  Serial.println("MQTT ON=energized active-LOW; scan gates 00-15");
 
   i2cScanOnce();
   mqttRelaysBeginLive();
