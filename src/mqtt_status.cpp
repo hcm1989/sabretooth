@@ -1,14 +1,16 @@
 #include "mqtt_status.h"
 
 #include "mqtt_contract.h"
+#include "box_io.h"
 #include "mqtt_relays.h"
 #include "secrets.h"
 
-static MQTTClient mqtt(256);
+static MQTTClient mqtt(512);
 static WiFiClient* net_ = nullptr;
 
 static void onMessage(String& topic, String& payload) {
   mqttRelaysHandleMessage(topic, payload);
+  boxIoHandleMessage(topic, payload);
 }
 
 static void publishBirth() {
@@ -30,6 +32,7 @@ static bool connectMqtt() {
   }
   publishBirth();
   mqttRelaysOnConnected();
+  boxIoOnConnected();
   return true;
 }
 
@@ -52,6 +55,7 @@ bool mqttStatusEnsureConnected() {
 void mqttStatusLoop() {
   mqtt.loop();
   mqttRelaysPoll();
+  boxIoPoll();
 }
 
 bool mqttPublish(const char* topic, const char* payload, bool retain, int qos) {
