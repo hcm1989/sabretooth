@@ -30,13 +30,14 @@ void setup() {
   Serial.begin(115200);
   delay(200);
   Serial.println();
-  Serial.println("sabretooth v0.9.0 box IO + live16");
+  Serial.println("sabretooth v0.9.1 box IO hw-correction + live16");
   Serial.print("ENABLE_RELAYS=");
   Serial.println(ENABLE_RELAYS);
   Serial.print("ENABLE_BOX_IO=");
   Serial.println(ENABLE_BOX_IO);
-  Serial.println("cite asteroid-m@3141b0b @4f5dee7 @d54092c");
-  Serial.println("MQTT ON=coil ON (HIGH); idle 0x00; LEDs draft active-HIGH; fans boot 0");
+  Serial.println("cite asteroid-m@3141b0b @4f5dee7 @c406192 @a9bf6e1");
+  Serial.println(
+      "MQTT ON=coil ON; fans ON/OFF boot OFF; FastLED fill/off; DHT defer");
 
   boxIoBegin();
   i2cScanOnce();
