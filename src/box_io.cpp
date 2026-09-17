@@ -5,88 +5,32 @@
 #include "pins.h"
 
 #include <DHT.h>
+#include <FastLED.h>
 
 #ifndef ENABLE_BOX_IO
 #define ENABLE_BOX_IO 0
 #endif
 
-// Draft active-HIGH (Helder 1s blink pending). Logical ON → pin HIGH.
-static const bool kLedActiveHigh = true;
+// Switchboard draft active-HIGH (Helder 1s blink pending).
+static const bool kSwitchboardActiveHigh = true;
 static const uint32_t kDhtPollMs = 10000;
-static const uint32_t kFanPwmHz = 25000;
-static const uint8_t kFanPwmResBits = 8;
-static const uint8_t kFanPwmChIn = 0;
-static const uint8_t kFanPwmChOut = 1;
+static const uint32_t kDhtFirstDeferMs = 2000;
+static const CRGB kStripOnColor = CRGB::White;
 
 #if ENABLE_BOX_IO
 static DHT dht(PIN_DHT11, DHT11);
+static CRGB asteroidLeds[kAsteroidLedCount];
+static CRGB outdoorLeds[kOutdoorLedCount];
 #endif
 
-static bool ledOn[3] = {false, false, false};
-static uint8_t fanPct[2] = {0, 0};
+static bool asteroidOn = false;
+static bool outdoorOn = false;
+static bool switchboardOn = false;
+static bool fanInOn = false;
+static bool fanOutOn = false;
+static uint32_t boxIoBeganMs = 0;
 static uint32_t lastDhtMs = 0;
 static bool armed = false;
-
-static int ledPin(uint8_t idx) {
-  switch (idx) {
-    case 0:
-      return PIN_LED_ASTEROID_M;
-    case 1:
-      return PIN_LED_SWITCHBOARD;
-    case 2:
-      return PIN_LED_OUTDOOR;
-    default:
-      return -1;
-  }
-}
-
-static const char* ledStateTopic(uint8_t idx) {
-  switch (idx) {
-    case 0:
-      return kLedAsteroidMState;
-    case 1:
-      return kLedSwitchboardState;
-    case 2:
-      return kLedOutdoorState;
-    default:
-      return nullptr;
-  }
-}
-
-static void driveLed(uint8_t idx, bool on) {
-  const int pin = ledPin(idx);
-  if (pin < 0) {
-    return;
-  }
-  const bool level = kLedActiveHigh ? on : !on;
-  digitalWrite(pin, level ? HIGH : LOW);
-  ledOn[idx] = on;
-}
-
-static void publishLed(uint8_t idx) {
-  const char* topic = ledStateTopic(idx);
-  if (topic == nullptr) {
-    return;
-  }
-  mqttPublish(topic, ledOn[idx] ? kPayloadOn : kPayloadOff, kBoxIoStateRetain,
-              kBoxIoQos);
-}
-
-static void driveFan(uint8_t idx, uint8_t pct) {
-  if (pct > 100) {
-    pct = 100;
-  }
-  fanPct[idx] = pct;
-  const uint32_t duty = (static_cast<uint32_t>(pct) * 255u) / 100u;
-  ledcWrite(idx == 0 ? kFanPwmChIn : kFanPwmChOut, duty);
-}
-
-static void publishFan(uint8_t idx) {
-  char buf[8];
-  snprintf(buf, sizeof(buf), "%u", static_cast<unsigned>(fanPct[idx]));
-  mqttPublish(idx == 0 ? kFanInState : kFanOutState, buf, kBoxIoStateRetain,
-              kBoxIoQos);
-}
 
 static bool parseOnOff(const String& payload, bool* on) {
   if (payload == kPayloadOn) {
@@ -100,46 +44,84 @@ static bool parseOnOff(const String& payload, bool* on) {
   return false;
 }
 
-static bool parsePercent(const String& payload, uint8_t* pct) {
-  if (payload.length() == 0 || payload.length() > 3) {
-    return false;
+static void driveSwitchboard(bool on) {
+  const bool level = kSwitchboardActiveHigh ? on : !on;
+  digitalWrite(PIN_LED_SWITCHBOARD, level ? HIGH : LOW);
+  switchboardOn = on;
+}
+
+static void publishSwitchboard() {
+  mqttPublish(kLedSwitchboardState, switchboardOn ? kPayloadOn : kPayloadOff,
+              kBoxIoStateRetain, kBoxIoQos);
+}
+
+#if ENABLE_BOX_IO
+static void driveAsteroid(bool on) {
+  fill_solid(asteroidLeds, kAsteroidLedCount, on ? kStripOnColor : CRGB::Black);
+  FastLED.show();
+  asteroidOn = on;
+}
+
+static void driveOutdoor(bool on) {
+  fill_solid(outdoorLeds, kOutdoorLedCount, on ? kStripOnColor : CRGB::Black);
+  FastLED.show();
+  outdoorOn = on;
+}
+#else
+static void driveAsteroid(bool on) { asteroidOn = on; }
+static void driveOutdoor(bool on) { outdoorOn = on; }
+#endif
+
+static void publishAsteroid() {
+  mqttPublish(kLedAsteroidMState, asteroidOn ? kPayloadOn : kPayloadOff,
+              kBoxIoStateRetain, kBoxIoQos);
+}
+
+static void publishOutdoor() {
+  mqttPublish(kLedOutdoorState, outdoorOn ? kPayloadOn : kPayloadOff,
+              kBoxIoStateRetain, kBoxIoQos);
+}
+
+static void driveFan(uint8_t idx, bool on) {
+  const int pin = (idx == 0) ? PIN_FAN_IN : PIN_FAN_OUT;
+  digitalWrite(pin, on ? HIGH : LOW);
+  if (idx == 0) {
+    fanInOn = on;
+  } else {
+    fanOutOn = on;
   }
-  int v = 0;
-  for (unsigned i = 0; i < payload.length(); i++) {
-    const char c = payload.charAt(i);
-    if (c < '0' || c > '9') {
-      return false;
-    }
-    v = v * 10 + (c - '0');
-  }
-  if (v > 100) {
-    return false;
-  }
-  *pct = static_cast<uint8_t>(v);
-  return true;
+}
+
+static void publishFan(uint8_t idx) {
+  const bool on = (idx == 0) ? fanInOn : fanOutOn;
+  mqttPublish(idx == 0 ? kFanInState : kFanOutState,
+              on ? kPayloadOn : kPayloadOff, kBoxIoStateRetain, kBoxIoQos);
 }
 
 void boxIoBegin() {
   armed = false;
 #if ENABLE_BOX_IO
-  pinMode(PIN_LED_ASTEROID_M, OUTPUT);
   pinMode(PIN_LED_SWITCHBOARD, OUTPUT);
-  pinMode(PIN_LED_OUTDOOR, OUTPUT);
-  driveLed(0, false);
-  driveLed(1, false);
-  driveLed(2, false);
+  driveSwitchboard(false);
 
-  ledcSetup(kFanPwmChIn, kFanPwmHz, kFanPwmResBits);
-  ledcSetup(kFanPwmChOut, kFanPwmHz, kFanPwmResBits);
-  ledcAttachPin(PIN_FAN_IN, kFanPwmChIn);
-  ledcAttachPin(PIN_FAN_OUT, kFanPwmChOut);
-  driveFan(0, 0);
-  driveFan(1, 0);
+  FastLED.addLeds<WS2812B, PIN_LED_ASTEROID_M, GRB>(asteroidLeds,
+                                                    kAsteroidLedCount);
+  FastLED.addLeds<WS2812B, PIN_LED_OUTDOOR, GRB>(outdoorLeds, kOutdoorLedCount);
+  FastLED.setBrightness(128);
+  driveAsteroid(false);
+  driveOutdoor(false);
+
+  pinMode(PIN_FAN_IN, OUTPUT);
+  pinMode(PIN_FAN_OUT, OUTPUT);
+  driveFan(0, false);
+  driveFan(1, false);
 
   dht.begin();
+  boxIoBeganMs = millis() == 0 ? 1 : millis();
   lastDhtMs = 0;
   armed = true;
-  Serial.println("BOX_IO armed (LEDs draft active-HIGH; fans 0; DHT ~10s)");
+  Serial.println(
+      "BOX_IO armed (FastLED fill/off; fans ON/OFF boot OFF; DHT defer ~2s)");
 #else
   Serial.println("ENABLE_BOX_IO=0; box IO idle");
 #endif
@@ -160,9 +142,9 @@ void boxIoOnConnected() {
   } else {
     Serial.println("fan sub");
   }
-  for (uint8_t i = 0; i < 3; i++) {
-    publishLed(i);
-  }
+  publishAsteroid();
+  publishSwitchboard();
+  publishOutdoor();
   publishFan(0);
   publishFan(1);
 #endif
@@ -174,40 +156,39 @@ void boxIoHandleMessage(String& topic, String& payload) {
     return;
   }
   bool on = false;
-  uint8_t pct = 0;
   if (topic == kLedAsteroidMSet && parseOnOff(payload, &on)) {
-    driveLed(0, on);
-    publishLed(0);
+    driveAsteroid(on);
+    publishAsteroid();
     Serial.print("LED asteroid-m ");
     Serial.println(on ? kPayloadOn : kPayloadOff);
     return;
   }
   if (topic == kLedSwitchboardSet && parseOnOff(payload, &on)) {
-    driveLed(1, on);
-    publishLed(1);
+    driveSwitchboard(on);
+    publishSwitchboard();
     Serial.print("LED switchboard ");
     Serial.println(on ? kPayloadOn : kPayloadOff);
     return;
   }
   if (topic == kLedOutdoorSet && parseOnOff(payload, &on)) {
-    driveLed(2, on);
-    publishLed(2);
+    driveOutdoor(on);
+    publishOutdoor();
     Serial.print("LED outdoor ");
     Serial.println(on ? kPayloadOn : kPayloadOff);
     return;
   }
-  if (topic == kFanInSet && parsePercent(payload, &pct)) {
-    driveFan(0, pct);
+  if (topic == kFanInSet && parseOnOff(payload, &on)) {
+    driveFan(0, on);
     publishFan(0);
     Serial.print("fan in ");
-    Serial.println(pct);
+    Serial.println(on ? kPayloadOn : kPayloadOff);
     return;
   }
-  if (topic == kFanOutSet && parsePercent(payload, &pct)) {
-    driveFan(1, pct);
+  if (topic == kFanOutSet && parseOnOff(payload, &on)) {
+    driveFan(1, on);
     publishFan(1);
     Serial.print("fan out ");
-    Serial.println(pct);
+    Serial.println(on ? kPayloadOn : kPayloadOff);
     return;
   }
 #else
@@ -222,7 +203,11 @@ void boxIoPoll() {
     return;
   }
   const uint32_t now = millis();
-  if (lastDhtMs != 0 && (now - lastDhtMs) < kDhtPollMs) {
+  if (lastDhtMs == 0) {
+    if (now - boxIoBeganMs < kDhtFirstDeferMs) {
+      return;
+    }
+  } else if (now - lastDhtMs < kDhtPollMs) {
     return;
   }
   lastDhtMs = now == 0 ? 1 : now;
