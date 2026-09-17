@@ -3,8 +3,8 @@
 // Frozen v0.1 status leaf. Cite hcm1989/asteroid-m@3141b0b.
 // Frozen v0.2 dry-run relay leaves. Cite asteroid-m@4f5dee7 (QoS 1; parent fdad781).
 // Prefix only: qe/asteroid-m/. Do not extend home/muscle/.
-// Do not add topics beyond these frozen leaves.
-// Future PCF9535 I2C (unused while ENABLE_RELAYS=0): SDA=GPIO8 SCL=GPIO9.
+// Box IO: asteroid-m@c406192 fan ON|OFF (parent d54092c; table @a9bf6e1).
+// PCF9535 I2C: SDA=GPIO8 SCL=GPIO9.
 
 static const char kStatusTopic[] = "qe/asteroid-m/sabretooth/status";
 static const char kPayloadOnline[] = "online";
@@ -24,7 +24,7 @@ static const int kRelayCount = 16;
 static const int kRelayQos = 1;
 static const bool kRelayStateRetain = true;
 
-// v0.9 box IO. Cite asteroid-m@d54092c (topics 2f6dc27).
+// v0.9 box IO — fan payloads ON|OFF @c406192.
 static const char kLedSetFilter[] = "qe/asteroid-m/sabretooth/led/+/set";
 static const char kFanSetFilter[] = "qe/asteroid-m/sabretooth/fan/+/set";
 static const char kLedAsteroidMSet[] = "qe/asteroid-m/sabretooth/led/asteroid-m/set";
