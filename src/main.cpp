@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include <WiFi.h>
 
+#include "box_io.h"
 #include "i2c_scan.h"
 #include "mqtt_relays.h"
 #include "mqtt_status.h"
@@ -8,6 +9,9 @@
 
 #ifndef ENABLE_RELAYS
 #define ENABLE_RELAYS 0
+#endif
+#ifndef ENABLE_BOX_IO
+#define ENABLE_BOX_IO 0
 #endif
 
 static WiFiClient net;
@@ -26,12 +30,15 @@ void setup() {
   Serial.begin(115200);
   delay(200);
   Serial.println();
-  Serial.println("sabretooth v0.4.1 polarity correction + live16");
+  Serial.println("sabretooth v0.9.0 box IO + live16");
   Serial.print("ENABLE_RELAYS=");
   Serial.println(ENABLE_RELAYS);
-  Serial.println("cite asteroid-m@3141b0b @4f5dee7");
-  Serial.println("MQTT ON=coil ON (HIGH); idle released 0x00; scan 00-15");
+  Serial.print("ENABLE_BOX_IO=");
+  Serial.println(ENABLE_BOX_IO);
+  Serial.println("cite asteroid-m@3141b0b @4f5dee7 @d54092c");
+  Serial.println("MQTT ON=coil ON (HIGH); idle 0x00; LEDs draft active-HIGH; fans boot 0");
 
+  boxIoBegin();
   i2cScanOnce();
   mqttRelaysBeginLive();
   connectWifi();
