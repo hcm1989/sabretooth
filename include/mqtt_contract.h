@@ -23,3 +23,21 @@ static const char kPayloadOff[] = "OFF";
 static const int kRelayCount = 16;
 static const int kRelayQos = 1;
 static const bool kRelayStateRetain = true;
+
+// v0.9 box IO. Cite asteroid-m@d54092c (topics 2f6dc27).
+static const char kLedSetFilter[] = "qe/asteroid-m/sabretooth/led/+/set";
+static const char kFanSetFilter[] = "qe/asteroid-m/sabretooth/fan/+/set";
+static const char kLedAsteroidMSet[] = "qe/asteroid-m/sabretooth/led/asteroid-m/set";
+static const char kLedAsteroidMState[] = "qe/asteroid-m/sabretooth/led/asteroid-m/state";
+static const char kLedSwitchboardSet[] = "qe/asteroid-m/sabretooth/led/switchboard/set";
+static const char kLedSwitchboardState[] = "qe/asteroid-m/sabretooth/led/switchboard/state";
+static const char kLedOutdoorSet[] = "qe/asteroid-m/sabretooth/led/outdoor/set";
+static const char kLedOutdoorState[] = "qe/asteroid-m/sabretooth/led/outdoor/state";
+static const char kFanInSet[] = "qe/asteroid-m/sabretooth/fan/in/set";
+static const char kFanInState[] = "qe/asteroid-m/sabretooth/fan/in/state";
+static const char kFanOutSet[] = "qe/asteroid-m/sabretooth/fan/out/set";
+static const char kFanOutState[] = "qe/asteroid-m/sabretooth/fan/out/state";
+static const char kDhtTemperatureTopic[] = "qe/asteroid-m/sabretooth/dht/temperature";
+static const char kDhtHumidityTopic[] = "qe/asteroid-m/sabretooth/dht/humidity";
+static const int kBoxIoQos = 1;
+static const bool kBoxIoStateRetain = true;
