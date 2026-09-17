@@ -3,8 +3,8 @@
 // Frozen v0.1 status leaf. Cite hcm1989/asteroid-m@3141b0b.
 // Frozen v0.2 dry-run relay leaves. Cite asteroid-m@4f5dee7 (QoS 1; parent fdad781).
 // Prefix only: qe/asteroid-m/. Do not extend home/muscle/.
-// Box IO leaves frozen @d54092c. Relays/status unchanged.
-// PCF9535 I2C: SDA=GPIO8 SCL=GPIO9.
+// Do not add topics beyond these frozen leaves.
+// Future PCF9535 I2C (unused while ENABLE_RELAYS=0): SDA=GPIO8 SCL=GPIO9.
 
 static const char kStatusTopic[] = "qe/asteroid-m/sabretooth/status";
 static const char kPayloadOnline[] = "online";
