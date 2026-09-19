@@ -3,8 +3,16 @@
 Sabretooth ESP32-S3. Not Mystique / Magneto / Apocalypse. Do not call it Home Muscle.
 
 - Daniel reviews. Helder flashes. No bot flash or OTA.
-- Cite `3141b0b` status, `4f5dee7` relays, `c406192` fan ON/OFF, `a9bf6e1` table.
+- Cite `3141b0b` status, `4f5dee7` relays, `c406192` fan ON/OFF, `a9bf6e1` table, `44702c4` Sentinel.
 - Prefix `qe/asteroid-m/` only.
+
+## v0.13 Sentinel gate
+
+- `ENABLE_SENTINEL=1` only in `freenove_esp32_s3_wroom_live16` (dry = 0).
+- Wire1 SDA=16 SCL=17; PCF8575 @ 0x20 + 0x21; read-only; pub-only; no `/set`.
+- Door `OPEN`/`CLOSED`; others `ON`/`OFF`; QoS 1 retain; poll ~1 s.
+- Prove: boot safe → both ACK → toggles ≤1 s → spot-check relays/LEDs/fans/DHT.
+- No HA / Mystique / Apocalypse / bot flash this slice.
 
 ## v0.9.1 gate
 

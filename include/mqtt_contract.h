@@ -5,6 +5,7 @@
 // Prefix only: qe/asteroid-m/. Do not extend home/muscle/.
 // Box IO: asteroid-m@c406192 fan ON|OFF (parent d54092c; table @a9bf6e1).
 // PCF9535 I2C: SDA=GPIO8 SCL=GPIO9.
+// Sentinel: asteroid-m@44702c4 pub-only PCF8575 inputs (Wire1 GPIO16/17).
 
 static const char kStatusTopic[] = "qe/asteroid-m/sabretooth/status";
 static const char kPayloadOnline[] = "online";
@@ -41,3 +42,36 @@ static const char kDhtTemperatureTopic[] = "qe/asteroid-m/sabretooth/dht/tempera
 static const char kDhtHumidityTopic[] = "qe/asteroid-m/sabretooth/dht/humidity";
 static const int kBoxIoQos = 1;
 static const bool kBoxIoStateRetain = true;
+
+// v0.13 Sentinel — pub-only; freeze asteroid-m@44702c4.
+// Prefix: qe/asteroid-m/sabretooth/sentinel/{leaf}. No /set topics.
+static const char kSentinelTopicPrefix[] = "qe/asteroid-m/sabretooth/sentinel/";
+static const char kPayloadOpen[] = "OPEN";
+static const char kPayloadClosed[] = "CLOSED";
+static const int kSentinelQos = 1;
+static const bool kSentinelRetain = true;
+
+static const char kSentinelD1[] = "qe/asteroid-m/sabretooth/sentinel/d1";
+static const char kSentinelD2[] = "qe/asteroid-m/sabretooth/sentinel/d2";
+static const char kSentinelD3[] = "qe/asteroid-m/sabretooth/sentinel/d3";
+static const char kSentinelD4[] = "qe/asteroid-m/sabretooth/sentinel/d4";
+static const char kSentinelD5[] = "qe/asteroid-m/sabretooth/sentinel/d5";
+static const char kSentinelD6[] = "qe/asteroid-m/sabretooth/sentinel/d6";
+static const char kSentinelD7[] = "qe/asteroid-m/sabretooth/sentinel/d7";
+static const char kSentinelD8[] = "qe/asteroid-m/sabretooth/sentinel/d8";
+static const char kSentinelD9[] = "qe/asteroid-m/sabretooth/sentinel/d9";
+static const char kSentinelKb[] = "qe/asteroid-m/sabretooth/sentinel/kb";
+static const char kSentinelK1[] = "qe/asteroid-m/sabretooth/sentinel/k1";
+static const char kSentinelK2[] = "qe/asteroid-m/sabretooth/sentinel/k2";
+static const char kSentinelK3[] = "qe/asteroid-m/sabretooth/sentinel/k3";
+static const char kSentinelK4[] = "qe/asteroid-m/sabretooth/sentinel/k4";
+static const char kSentinelK5[] = "qe/asteroid-m/sabretooth/sentinel/k5";
+static const char kSentinelK6[] = "qe/asteroid-m/sabretooth/sentinel/k6";
+static const char kSentinelK7[] = "qe/asteroid-m/sabretooth/sentinel/k7";
+static const char kSentinelK8[] = "qe/asteroid-m/sabretooth/sentinel/k8";
+static const char kSentinelK9[] = "qe/asteroid-m/sabretooth/sentinel/k9";
+static const char kSentinelId1[] = "qe/asteroid-m/sabretooth/sentinel/id1";
+static const char kSentinelDoor[] = "qe/asteroid-m/sabretooth/sentinel/door";
+static const char kSentinelCmd230v[] = "qe/asteroid-m/sabretooth/sentinel/cmd-230v";
+static const char kSentinelManual[] = "qe/asteroid-m/sabretooth/sentinel/manual";
+static const char kSentinelAuto[] = "qe/asteroid-m/sabretooth/sentinel/auto";

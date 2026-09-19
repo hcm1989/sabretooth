@@ -4,6 +4,7 @@
 #include "box_io.h"
 #include "mqtt_relays.h"
 #include "secrets.h"
+#include "sentinel.h"
 
 static MQTTClient mqtt(512);
 static WiFiClient* net_ = nullptr;
@@ -33,6 +34,7 @@ static bool connectMqtt() {
   publishBirth();
   mqttRelaysOnConnected();
   boxIoOnConnected();
+  sentinelOnConnected();
   return true;
 }
 
@@ -56,6 +58,7 @@ void mqttStatusLoop() {
   mqtt.loop();
   mqttRelaysPoll();
   boxIoPoll();
+  sentinelPoll();
 }
 
 bool mqttPublish(const char* topic, const char* payload, bool retain, int qos) {
