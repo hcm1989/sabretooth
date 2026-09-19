@@ -16,3 +16,9 @@ static const int PIN_FAN_OUT = 41;         // IRF520 gate; 5 V fan on drain
 
 static const int kAsteroidLedCount = 41;
 static const int kOutdoorLedCount = 131;
+
+// v0.13 Sentinel — PCF8575 ×2 on Wire1 (separate from relay bus GPIO8/9).
+// Cite asteroid-m@44702c4.
+static const int PIN_SENTINEL_SDA = 16;
+static const int PIN_SENTINEL_SCL = 17;
+static const uint32_t kSentinelI2cHz = 100000;
