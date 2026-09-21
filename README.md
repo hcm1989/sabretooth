@@ -56,14 +56,14 @@ Silk remap nit 2026-09-21: P10–P25 remapped to board silk; P00–P07 unchanged
 | P15 | A13 | k1 |
 | P16 | A14 | d9 |
 | P17 | A15 | d8 |
-| P20 | B0 | k7 |
-| P21 | B1 | k8 |
-| P22 | B2 | k9 |
-| P23 | B3 | auto |
-| P24 | B4 | manual |
-| P25 | B5 | cmd-230v |
-| P26 | B6 | door |
-| P27 | B7 | id1 |
+| P18 | B0 | k7 |
+| P19 | B1 | k8 |
+| P20 | B2 | k9 |
+| P21 | B3 | auto |
+| P22 | B4 | manual |
+| P23 | B5 | cmd-230v |
+| P24 | B6 | door |
+| P25 | B7 | id1 |
 
 ### Prove order
 
