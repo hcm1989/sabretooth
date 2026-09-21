@@ -31,7 +31,7 @@ Silk remap nit 2026-09-21: P10–P25 remapped to board silk; P00–P07 unchanged
 - **Bus:** Wire1 SDA=GPIO16 SCL=GPIO17 (relay bus stays Wire GPIO8/9).
 - **Chips:** 0x20 (16 bits) + 0x21 (low 8 only; high byte unused — no MQTT).
 - **Leaves:** `d1`–`d9`, `kb`, `k1`–`k9`, `id1`, `door`, `cmd-230v`, `manual`, `auto`.
-- **Polarity:** active-LOW asserted → `ON`; door asserted → `CLOSED`.
+- **Polarity:** active-LOW asserted → `ON`; door asserted → `OPEN` (bench invert 2026-09-21).
 - **QoS 1, retain yes.** Poll ~1 s. Read-only (no PCF8575 writes). Soft-fail if chip missing.
 - **Flags:** dry `ENABLE_SENTINEL=0`; live16 `ENABLE_SENTINEL=1`.
 - **No HA this slice.** Helder flashes after merge.
