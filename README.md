@@ -24,7 +24,9 @@ QE CyberHome ESP32-S3 firmware. Do not call it Home Muscle.
 
 ## v0.13 Sentinel
 
-Pub-only PCF8575 ×2 inputs. Freeze: `asteroid-m@44702c4`.
+Pub-only PCF8575 ×2 inputs. Freeze: `asteroid-m@44702c4` unchanged (same 24 MQTT leaves/payloads; no new topics).
+
+Silk remap nit 2026-09-21: P10–P25 remapped to board silk; P00–P07 unchanged.
 
 - **Bus:** Wire1 SDA=GPIO16 SCL=GPIO17 (relay bus stays Wire GPIO8/9).
 - **Chips:** 0x20 (16 bits) + 0x21 (low 8 only; high byte unused — no MQTT).
@@ -34,12 +36,42 @@ Pub-only PCF8575 ×2 inputs. Freeze: `asteroid-m@44702c4`.
 - **Flags:** dry `ENABLE_SENTINEL=0`; live16 `ENABLE_SENTINEL=1`.
 - **No HA this slice.** Helder flashes after merge.
 
+### Bit → leaf map (silk remap nit)
+
+| Pin | Bit | Leaf |
+| --- | --- | --- |
+| P00 | A0 | d1 |
+| P01 | A1 | d2 |
+| P02 | A2 | d3 |
+| P03 | A3 | d4 |
+| P04 | A4 | kb |
+| P05 | A5 | d5 |
+| P06 | A6 | d6 |
+| P07 | A7 | d7 |
+| P10 | A8 | k6 |
+| P11 | A9 | k5 |
+| P12 | A10 | k4 |
+| P13 | A11 | k3 |
+| P14 | A12 | k2 |
+| P15 | A13 | k1 |
+| P16 | A14 | d9 |
+| P17 | A15 | d8 |
+| P18 | B0 | k7 |
+| P19 | B1 | k8 |
+| P20 | B2 | k9 |
+| P21 | B3 | auto |
+| P22 | B4 | manual |
+| P23 | B5 | cmd-230v |
+| P24 | B6 | door |
+| P25 | B7 | id1 |
+
 ### Prove order
 
 1. Boot safe (relays released, strips/fans OFF, status online).
 2. Both 8575 ACK on Serial (`0x20` / `0x21`).
-3. Toggle inputs → MQTT leaves match ≤1 s (retained).
-4. Spot-check relays / LEDs / fans / DHT unchanged.
+3. P00–P07 still match proven map.
+4. Walk P10–P25 vs silk ≤1 s (retained).
+5. Spot-check relays / LEDs / fans / DHT unchanged.
 
 ### Out of scope (v0.13)
 
