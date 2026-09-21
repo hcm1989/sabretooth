@@ -10,9 +10,10 @@
 #define ENABLE_SENTINEL 0
 #endif
 
-// Helder bit map lock. Cite asteroid-m@44702c4.
+// Silk remap nit 2026-09-21; freeze asteroid-m@44702c4 unchanged.
 // Chip A @ 0x20 (16 bits): P0 low byte, P1 high byte.
 // Chip B @ 0x21 (low 8 only; high byte unused — do not publish).
+// P00–P07 unchanged; P10–P25 remapped to silk.
 static const uint8_t kAddrA = 0x20;
 static const uint8_t kAddrB = 0x21;
 static const uint32_t kPollMs = 1000;
@@ -29,6 +30,7 @@ struct Leaf {
 };
 
 static const Leaf kLeaves[kLeafCount] = {
+    // P00–P07 unchanged (proven)
     {kSentinelD1, "d1", 0, 0, kOnOff},
     {kSentinelD2, "d2", 0, 1, kOnOff},
     {kSentinelD3, "d3", 0, 2, kOnOff},
@@ -37,22 +39,24 @@ static const Leaf kLeaves[kLeafCount] = {
     {kSentinelD5, "d5", 0, 5, kOnOff},
     {kSentinelD6, "d6", 0, 6, kOnOff},
     {kSentinelD7, "d7", 0, 7, kOnOff},
-    {kSentinelD8, "d8", 0, 8, kOnOff},
-    {kSentinelD9, "d9", 0, 9, kOnOff},
-    {kSentinelK1, "k1", 0, 10, kOnOff},
-    {kSentinelK2, "k2", 0, 11, kOnOff},
-    {kSentinelK3, "k3", 0, 12, kOnOff},
-    {kSentinelK4, "k4", 0, 13, kOnOff},
-    {kSentinelK5, "k5", 0, 14, kOnOff},
-    {kSentinelK6, "k6", 0, 15, kOnOff},
-    {kSentinelId1, "id1", 1, 0, kOnOff},
-    {kSentinelDoor, "door", 1, 1, kDoor},
-    {kSentinelCmd230v, "cmd-230v", 1, 2, kOnOff},
-    {kSentinelManual, "manual", 1, 3, kOnOff},
-    {kSentinelAuto, "auto", 1, 4, kOnOff},
-    {kSentinelK9, "k9", 1, 5, kOnOff},
-    {kSentinelK8, "k8", 1, 6, kOnOff},
-    {kSentinelK7, "k7", 1, 7, kOnOff},
+    // Chip A P1 silk remap
+    {kSentinelK6, "k6", 0, 8, kOnOff},
+    {kSentinelK5, "k5", 0, 9, kOnOff},
+    {kSentinelK4, "k4", 0, 10, kOnOff},
+    {kSentinelK3, "k3", 0, 11, kOnOff},
+    {kSentinelK2, "k2", 0, 12, kOnOff},
+    {kSentinelK1, "k1", 0, 13, kOnOff},
+    {kSentinelD9, "d9", 0, 14, kOnOff},
+    {kSentinelD8, "d8", 0, 15, kOnOff},
+    // Chip B P0 silk remap
+    {kSentinelK7, "k7", 1, 0, kOnOff},
+    {kSentinelK8, "k8", 1, 1, kOnOff},
+    {kSentinelK9, "k9", 1, 2, kOnOff},
+    {kSentinelAuto, "auto", 1, 3, kOnOff},
+    {kSentinelManual, "manual", 1, 4, kOnOff},
+    {kSentinelCmd230v, "cmd-230v", 1, 5, kOnOff},
+    {kSentinelDoor, "door", 1, 6, kDoor},
+    {kSentinelId1, "id1", 1, 7, kOnOff},
 };
 
 static bool armed = false;
@@ -70,11 +74,8 @@ static bool probeAddr(uint8_t addr) {
 }
 
 // Read-only: no config/output write. PCF8575 returns 2 bytes on requestFrom.
+// requestFrom-only (no empty beginTransmission probe); probeAddr handles ACK.
 static bool readChip(uint8_t addr, uint16_t* out) {
-  Wire1.beginTransmission(addr);
-  if (Wire1.endTransmission() != 0) {
-    return false;
-  }
   const size_t n = Wire1.requestFrom(addr, static_cast<uint8_t>(2));
   if (n != 2) {
     return false;
