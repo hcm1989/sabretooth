@@ -88,13 +88,14 @@ static bool readChip(uint8_t addr, uint16_t* out) {
 
 static const char* payloadFor(const Leaf& leaf, bool asserted) {
   if (leaf.kind == kDoor) {
-    return asserted ? kPayloadClosed : kPayloadOpen;
+    // Bench invert 2026-09-21: asserted (active-LOW) → OPEN; released → CLOSED.
+    return asserted ? kPayloadOpen : kPayloadClosed;
   }
   return asserted ? kPayloadOn : kPayloadOff;
 }
 
 static bool bitAsserted(uint16_t raw, uint8_t bit) {
-  // Active-LOW: bit clear (0) = asserted → ON; door asserted → CLOSED.
+  // Active-LOW: bit clear (0) = asserted → ON; door asserted → OPEN (bench invert).
   return (raw & (static_cast<uint16_t>(1) << bit)) == 0;
 }
 
