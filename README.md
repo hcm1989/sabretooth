@@ -30,7 +30,7 @@ Sabretooth logs in to Mosquitto with its own username + password instead of anon
 
 1. On the broker, create the user (plain Mosquitto: `sudo mosquitto_passwd /etc/mosquitto/passwd sabretooth` then restart; HA add-on: add `sabretooth` under `logins` and restart).
 2. `cp include/secrets.example.h include/secrets.h` (if not there yet) and set `MQTT_USER "sabretooth"` and `MQTT_PASSWORD "<password>"` next to WiFi / `MQTT_HOST`.
-3. Empty `MQTT_USER` keeps the old anonymous connect and prints a warning at boot.
+3. There is no anonymous fallback: a missing `MQTT_USER`/`MQTT_PASSWORD` fails the build with `#error`, an empty one with `static_assert`.
 
 **Flash (Helder only):** `pio run -e freenove_esp32_s3_wroom_live16 -t upload`, then `pio device monitor -b 115200`.
 

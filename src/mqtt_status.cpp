@@ -6,6 +6,12 @@
 #include "secrets.h"
 #include "sentinel.h"
 
+// v1.23: dedicated broker user (paper v1.23 §7: user "sabretooth"). No
+// anonymous fallback; credentials only from gitignored include/secrets.h.
+#if !defined(MQTT_USER) || !defined(MQTT_PASSWORD)
+#error "include/secrets.h must define MQTT_USER and MQTT_PASSWORD (v1.23: dedicated sabretooth user; see include/secrets.example.h)"
+#endif
+
 static MQTTClient mqtt(512);
 static WiFiClient* net_ = nullptr;
 
@@ -22,12 +28,9 @@ static bool connectMqtt() {
   mqtt.setKeepAlive(kMqttKeepAliveSec);
   mqtt.setWill(kStatusTopic, kPayloadOffline, kStatusRetain, kStatusQos);
 
-  bool ok;
-  if (MQTT_USER[0] == '\0') {
-    ok = mqtt.connect(kMqttClientId);
-  } else {
-    ok = mqtt.connect(kMqttClientId, MQTT_USER, MQTT_PASSWORD);
-  }
+  static_assert(sizeof(MQTT_USER) > 1, "MQTT_USER must not be empty (v1.23: no anonymous)");
+  static_assert(sizeof(MQTT_PASSWORD) > 1, "MQTT_PASSWORD must not be empty (v1.23)");
+  const bool ok = mqtt.connect(kMqttClientId, MQTT_USER, MQTT_PASSWORD);
   if (!ok) {
     // v1.23: clear serial line on refusal. returnCode() is the CONNACK code
     // (5 = not authorized, 4 = bad user/pass); lastError() is the lib error.
@@ -37,7 +40,7 @@ static bool connectMqtt() {
     Serial.print(" err=");
     Serial.print(static_cast<int>(mqtt.lastError()));
     Serial.print(" user=");
-    Serial.println(MQTT_USER[0] == '\0' ? "(anonymous)" : MQTT_USER);
+    Serial.println(MQTT_USER);
     return false;
   }
   publishBirth();
@@ -49,14 +52,8 @@ static bool connectMqtt() {
 
 void mqttStatusBegin(WiFiClient& net) {
   net_ = &net;
-  // v1.23: empty MQTT_USER keeps the legacy anonymous connect (bench order:
-  // users first, ACL later), but say so loudly.
-  if (MQTT_USER[0] == '\0') {
-    Serial.println("mqtt auth: MQTT_USER empty -> ANONYMOUS (will be refused once allow_anonymous false)");
-  } else {
-    Serial.print("mqtt auth: user=");
-    Serial.println(MQTT_USER);
-  }
+  Serial.print("mqtt auth: user=");
+  Serial.println(MQTT_USER);
   mqtt.begin(MQTT_HOST, MQTT_PORT, net);
   mqtt.onMessage(onMessage);
 }

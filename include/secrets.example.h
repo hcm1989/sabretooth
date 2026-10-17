@@ -8,6 +8,6 @@
 #define MQTT_HOST "MAGNETO_HA_IP"
 #define MQTT_PORT 1883
 // v1.23: own Mosquitto login (create it with mosquitto_passwd / add-on logins).
-// Empty MQTT_USER = anonymous (legacy; refused once allow_anonymous false).
+// Both must be defined and non-empty or the build fails (no anonymous).
 #define MQTT_USER "sabretooth"
 #define MQTT_PASSWORD "CHANGE_ME"
