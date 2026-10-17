@@ -22,6 +22,25 @@ QE CyberHome ESP32-S3 firmware. Do not call it Home Muscle.
 | `.../dht/humidity` | pub | %RH | yes | 1 | |
 | `.../sentinel/{leaf}` | pub | `ON`\|`OFF` or door `OPEN`\|`CLOSED` | yes | 1 | see v0.13; no `/set` |
 
+## v1.23 MQTT auth (own Mosquitto user)
+
+Sabretooth logs in to Mosquitto with its own username + password instead of anonymous. No topic, payload, retain, QoS, LWT, relay or `ENABLE_*` change; firmware version string unchanged (`0.13.0`). Paper: v1.23 safety housekeeping §7 step 1 (users first, ACL later).
+
+**Credentials** live only in the gitignored `include/secrets.h` (never commit it):
+
+1. On the broker, create the user (plain Mosquitto: `sudo mosquitto_passwd /etc/mosquitto/passwd sabretooth` then restart; HA add-on: add `sabretooth` under `logins` and restart).
+2. `cp include/secrets.example.h include/secrets.h` (if not there yet) and set `MQTT_USER "sabretooth"` and `MQTT_PASSWORD "<password>"` next to WiFi / `MQTT_HOST`.
+3. There is no anonymous fallback: a missing `MQTT_USER`/`MQTT_PASSWORD` fails the build with `#error`, an empty one with `static_assert`.
+
+**Flash (Helder only):** `pio run -e freenove_esp32_s3_wroom_live16 -t upload`, then `pio device monitor -b 115200`.
+
+**Verify:**
+
+- Serial: `mqtt auth: user=sabretooth`, then `mqtt connected`.
+- Broker log (`journalctl -u mosquitto` or the add-on log): `New client connected ... as sabretooth (... u'sabretooth')`.
+- `mosquitto_sub -h 192.168.68.109 -u <user> -P '…' -t 'qe/asteroid-m/sabretooth/#' -v`: `status online` and the relay / sentinel / LED / fan / DHT leaves exactly as before.
+- Negative: a wrong password build is refused; serial repeats `mqtt connect failed rc=5 err=… user=sabretooth` (rc 4 = bad user/pass on some brokers) every 3 s with `mqtt retry`, and nothing else changes. Reflash the right password.
+
 ## v0.13 Sentinel
 
 Pub-only PCF8575 ×2 inputs. Freeze: `asteroid-m@44702c4` unchanged (same 24 MQTT leaves/payloads; no new topics).
