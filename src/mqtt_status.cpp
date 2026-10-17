@@ -29,6 +29,15 @@ static bool connectMqtt() {
     ok = mqtt.connect(kMqttClientId, MQTT_USER, MQTT_PASSWORD);
   }
   if (!ok) {
+    // v1.23: clear serial line on refusal. returnCode() is the CONNACK code
+    // (5 = not authorized, 4 = bad user/pass); lastError() is the lib error.
+    // Password is never printed. Backoff stays in main.cpp (3 s).
+    Serial.print("mqtt connect failed rc=");
+    Serial.print(static_cast<int>(mqtt.returnCode()));
+    Serial.print(" err=");
+    Serial.print(static_cast<int>(mqtt.lastError()));
+    Serial.print(" user=");
+    Serial.println(MQTT_USER[0] == '\0' ? "(anonymous)" : MQTT_USER);
     return false;
   }
   publishBirth();
@@ -40,6 +49,14 @@ static bool connectMqtt() {
 
 void mqttStatusBegin(WiFiClient& net) {
   net_ = &net;
+  // v1.23: empty MQTT_USER keeps the legacy anonymous connect (bench order:
+  // users first, ACL later), but say so loudly.
+  if (MQTT_USER[0] == '\0') {
+    Serial.println("mqtt auth: MQTT_USER empty -> ANONYMOUS (will be refused once allow_anonymous false)");
+  } else {
+    Serial.print("mqtt auth: user=");
+    Serial.println(MQTT_USER);
+  }
   mqtt.begin(MQTT_HOST, MQTT_PORT, net);
   mqtt.onMessage(onMessage);
 }
