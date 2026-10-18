@@ -21,3 +21,9 @@ Sabretooth ESP32-S3. Not Mystique / Magneto / Apocalypse. Do not call it Home Mu
 - Fans: IN=40 OUT=41; ON/OFF only; boot OFF; 5 V drain.
 - FastLED fill/off asteroid-m×41 + outdoor×131; switchboard digital GPIO42.
 - live16 relays + DHT kept. No effects / HA / Mystique / Apocalypse / version promote.
+
+## What enforces the rule
+
+| Rule | Enforced by |
+| --- | --- |
+| Boot banner and `SABRETOOTH_FW_VERSION` are the same number | `[sabretooth] fw_version` in `platformio.ini`. `src/main.cpp` prints that macro. `python3 tools/check_fw_version.py` fails if a second literal disagrees. |

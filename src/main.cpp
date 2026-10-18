@@ -34,7 +34,7 @@ void setup() {
   Serial.begin(115200);
   delay(200);
   Serial.println();
-  Serial.println("sabretooth v0.13.0 Sentinel + live16");
+  Serial.println("sabretooth v" SABRETOOTH_FW_VERSION " Sentinel + live16");
   Serial.print("ENABLE_RELAYS=");
   Serial.println(ENABLE_RELAYS);
   Serial.print("ENABLE_BOX_IO=");
