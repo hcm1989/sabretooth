@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include <WiFi.h>
+#include <esp_system.h>
 
 #include "box_io.h"
 #include "i2c_scan.h"
@@ -22,9 +23,29 @@ static WiFiClient net;
 static uint32_t lastWifiAttemptMs = 0;
 static uint32_t lastMqttAttemptMs = 0;
 static bool mqttAnnounced = false;
+static bool wifiWasUp = false;
+
+// v0.14: serial-only boot reset reason (IDF 4.4 esp_reset_reason_t).
+static const char* resetReasonName(esp_reset_reason_t r) {
+  switch (r) {
+    case ESP_RST_UNKNOWN: return "UNKNOWN";
+    case ESP_RST_POWERON: return "POWERON";
+    case ESP_RST_EXT: return "EXT";
+    case ESP_RST_SW: return "SW";
+    case ESP_RST_PANIC: return "PANIC";
+    case ESP_RST_INT_WDT: return "INT_WDT";
+    case ESP_RST_TASK_WDT: return "TASK_WDT";
+    case ESP_RST_WDT: return "WDT";
+    case ESP_RST_DEEPSLEEP: return "DEEPSLEEP";
+    case ESP_RST_BROWNOUT: return "BROWNOUT";
+    case ESP_RST_SDIO: return "SDIO";
+    default: return "?";
+  }
+}
 
 static void connectWifi() {
   WiFi.mode(WIFI_STA);
+  WiFi.setSleep(false);  // v0.14: modem sleep off (DTIM latency drove the churn)
   WiFi.setAutoReconnect(true);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   Serial.println("wifi connecting");
@@ -34,7 +55,9 @@ void setup() {
   Serial.begin(115200);
   delay(200);
   Serial.println();
-  Serial.println("sabretooth v0.13.0 Sentinel + live16");
+  Serial.printf("sabretooth v%s Sentinel + live16\n", SABRETOOTH_FW_VERSION);
+  const esp_reset_reason_t rr = esp_reset_reason();
+  Serial.printf("reset reason=%s(%d)\n", resetReasonName(rr), static_cast<int>(rr));
   Serial.print("ENABLE_RELAYS=");
   Serial.println(ENABLE_RELAYS);
   Serial.print("ENABLE_BOX_IO=");
@@ -60,6 +83,11 @@ void loop() {
 
   if (!WiFi.isConnected()) {
     mqttAnnounced = false;
+    if (wifiWasUp) {
+      wifiWasUp = false;
+      Serial.printf("wifi lost status=%d rssi=%d up=%lus\n", static_cast<int>(WiFi.status()),
+                    static_cast<int>(WiFi.RSSI()), static_cast<unsigned long>(now / 1000));
+    }
     if (now - lastWifiAttemptMs > 5000) {
       lastWifiAttemptMs = now;
       Serial.println("wifi retry");
@@ -69,13 +97,16 @@ void loop() {
     delay(50);
     return;
   }
+  wifiWasUp = true;
 
   if (lastMqttAttemptMs == 0 || now - lastMqttAttemptMs > 3000) {
     lastMqttAttemptMs = now == 0 ? 1 : now;
     if (mqttStatusEnsureConnected()) {
       if (!mqttAnnounced) {
         mqttAnnounced = true;
-        Serial.println("mqtt connected");
+        const esp_reset_reason_t rr = esp_reset_reason();
+        Serial.printf("mqtt connected boot_reset=%s(%d) up=%lus\n", resetReasonName(rr),
+                      static_cast<int>(rr), static_cast<unsigned long>(millis() / 1000));
       }
     } else {
       mqttAnnounced = false;

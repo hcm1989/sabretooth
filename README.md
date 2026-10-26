@@ -22,6 +22,16 @@ QE CyberHome ESP32-S3 firmware. Do not call it Home Muscle.
 | `.../dht/humidity` | pub | %RH | yes | 1 | |
 | `.../sentinel/{leaf}` | pub | `ON`\|`OFF` or door `OPEN`\|`CLOSED` | yes | 1 | see v0.13; no `/set` |
 
+## v0.14 Wi-Fi churn fix
+
+Paper: Sabretooth v0.14 Wi-Fi churn fix r3 (Helder ACCEPT; DHT QoS 0 = NO). Firmware `0.14.0`. No topic, payload, retain, QoS, LWT, relay or `ENABLE_*` change.
+
+- `WiFi.setSleep(false)` right after `WiFi.mode(WIFI_STA)` (modem sleep delayed PUBACK/PINGRESP past the 1 s default timeout).
+- `mqtt.setTimeout(5000)` in `connectMqtt()` (lwIP's first retransmission is at 3 s).
+- Serial only: banner prints `SABRETOOTH_FW_VERSION`; `reset reason=NAME(n)` at boot, repeated as `mqtt connected boot_reset=NAME(n) up=Ns`; `mqtt lost`, `mqtt connect failed` and `mqtt burst failed` lines carry named `err=`/`rc=`, `wifi=` (`WiFi.status()`), `rssi=` and `up=`; `wifi lost status=… rssi=… up=…` on a Wi-Fi drop. The password is never printed.
+
+**Flash (Helder only)** after the paper's gates: `pio run -e freenove_esp32_s3_wroom_live16 -t upload`, then `pio device monitor -b 115200`. A reboot writes all relays off at boot (unchanged); see the paper §5 before flashing.
+
 ## v1.23 MQTT auth (own Mosquitto user)
 
 Sabretooth logs in to Mosquitto with its own username + password instead of anonymous. No topic, payload, retain, QoS, LWT, relay or `ENABLE_*` change; firmware version string unchanged (`0.13.0`). Paper: v1.23 safety housekeeping §7 step 1 (users first, ACL later).
