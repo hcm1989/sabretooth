@@ -16,11 +16,23 @@ QE CyberHome ESP32-S3 firmware. Do not call it Home Muscle.
 | `.../led/asteroid-m/set\|state` | both | `ON` \| `OFF` | state yes | 1 | FastLED ×41 fill white / clear |
 | `.../led/switchboard/set\|state` | both | `ON` \| `OFF` | state yes | 1 | single digital |
 | `.../led/outdoor/set\|state` | both | `ON` \| `OFF` | state yes | 1 | FastLED ×131 fill white / clear |
+| `.../led/asteroid-m/mode/set\|state` | both | `solid` \| `christmas` | state yes | 1 | v0.15 additive LED mode; default `solid` |
+| `.../led/outdoor/mode/set\|state` | both | `solid` \| `christmas` | state yes | 1 | v0.15 additive LED mode; default `solid` |
 | `.../fan/in/set\|state` | both | `ON` \| `OFF` | state yes | 1 | GPIO40; boot OFF |
 | `.../fan/out/set\|state` | both | `ON` \| `OFF` | state yes | 1 | GPIO41; boot OFF |
 | `.../dht/temperature` | pub | °C | yes | 1 | ~10 s; first defer ~2 s |
 | `.../dht/humidity` | pub | %RH | yes | 1 | |
 | `.../sentinel/{leaf}` | pub | `ON`\|`OFF` or door `OPEN`\|`CLOSED` | yes | 1 | see v0.13; no `/set` |
+
+## v0.15 Cyber-Holiday LED mode
+
+Paper: v1.113 Sabretooth Christmas LED effect (Cyber-Holiday) r1 (Helder ACCEPT with Q1–Q5 defaults; Teca review ACCEPT WITH NITS). Firmware `0.15.0`. `v0.15` heat/fans remain parked and untouched.
+
+- **Additive leaves only:** `qe/asteroid-m/sabretooth/led/{asteroid-m,outdoor}/mode/set|state` (`solid` | `christmas`, exact lowercase, QoS 1, retain `mode/state` only, boot default `solid`, preserved across MQTT reconnects). All existing leaves (`led/.../set|state` `ON`|`OFF`, relays, switchboard GPIO42, fans, DHT, Sentinel) remain 100% frozen.
+- **Non-blocking Cyber-Holiday effect:** pure integer FastLED animation (`30 ms` frame pacing, ~33.3 FPS, zero `delay()`, zero heap/String, `750 ms` fade-in): crimson/emerald-cyan aurora wave, warm-gold and ice-white comet pulses with exponential trails, and crystalline starlight micro-shimmer. Asteroid M (×41) echoes Outdoor (×131) on one shared frame clock. `FastLED.setBrightness(128)` unchanged; modelled peak `6,935 mW` vs `18,902 mW` solid white.
+- **Deferred publish:** `mode/state` is published from `boxIoPoll()` (before the DHT early-return check), never inside the MQTT message callback, and seeded on boot/reconnect outside the connect burst.
+- **ACL follow-up required:** under ACL `2ecd121c`, single-level `+` in `led/+/set|state` does not match `led/.../mode/set|state`. A separate 6-line Mosquitto ACL follow-up slice (applied by Helder) is needed before HA can publish `mode/set`.
+- **Flash (Helder only):** build a private uncommitted `0.14.0` rollback `.bin` first; flashing reboots the board and writes all relays OFF (v0.14 churn paper r7 §5.1). Plan the K2 Sentinel hand-switch restore before flashing `pio run -e freenove_esp32_s3_wroom_live16 -t upload`.
 
 ## v0.14 Wi-Fi churn fix
 

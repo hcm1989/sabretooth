@@ -154,3 +154,7 @@ bool mqttSubscribe(const char* topic, int qos) {
   }
   return mqtt.subscribe(topic, qos);
 }
+
+bool mqttConnectedNow() {
+  return mqtt.connected();
+}
