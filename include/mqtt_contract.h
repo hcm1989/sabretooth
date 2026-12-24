@@ -75,3 +75,11 @@ static const char kSentinelDoor[] = "qe/asteroid-m/sabretooth/sentinel/door";
 static const char kSentinelCmd230v[] = "qe/asteroid-m/sabretooth/sentinel/cmd-230v";
 static const char kSentinelManual[] = "qe/asteroid-m/sabretooth/sentinel/manual";
 static const char kSentinelAuto[] = "qe/asteroid-m/sabretooth/sentinel/auto";
+
+// v0.15 Cyber-Holiday LED mode (v1.113 paper r1; additive leaves; QoS 1, retain mode/state only).
+static const char kLedAsteroidMModeSet[] = "qe/asteroid-m/sabretooth/led/asteroid-m/mode/set";
+static const char kLedAsteroidMModeState[] = "qe/asteroid-m/sabretooth/led/asteroid-m/mode/state";
+static const char kLedOutdoorModeSet[] = "qe/asteroid-m/sabretooth/led/outdoor/mode/set";
+static const char kLedOutdoorModeState[] = "qe/asteroid-m/sabretooth/led/outdoor/mode/state";
+static const char kPayloadModeSolid[] = "solid";
+static const char kPayloadModeChristmas[] = "christmas";

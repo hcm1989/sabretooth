@@ -8,3 +8,4 @@ bool mqttStatusEnsureConnected();
 void mqttStatusLoop();
 bool mqttPublish(const char* topic, const char* payload, bool retain, int qos);
 bool mqttSubscribe(const char* topic, int qos);
+bool mqttConnectedNow();

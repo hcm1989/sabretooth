@@ -21,3 +21,9 @@ Sabretooth ESP32-S3. Not Mystique / Magneto / Apocalypse. Do not call it Home Mu
 - Fans: IN=40 OUT=41; ON/OFF only; boot OFF; 5 V drain.
 - FastLED fill/off asteroid-m×41 + outdoor×131; switchboard digital GPIO42.
 - live16 relays + DHT kept. No effects / HA / Mystique / Apocalypse / version promote.
+
+## v0.15 LED mode gate
+
+- Supersedes the v0.9.1 "No effects" line for the two FastLED strips (`asteroid-m` ×41, `outdoor` ×131) only; Switchboard GPIO42 remains untouched.
+- Additive leaves `led/{asteroid-m,outdoor}/mode/set|state` (`solid` | `christmas`, QoS 1, retain `mode/state` only, boot default `solid`); all existing leaves frozen.
+- `v0.15` heat/fans remain parked. ACL follow-up is a separate slice. No bot flash or OTA.
